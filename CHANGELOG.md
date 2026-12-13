@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   limits apply per firewall plus a fleet-wide write cap; audit entries record
   firewall and principal. See `MULTI_FIREWALL.md`. Without `PFSENSE_INVENTORY`
   behaviour is unchanged.
+- **pfSense Plus 26.07.1 / 26.07.2 and CE 2.9.1 / 2.9.2** accepted as
+  `PFSENSE_VERSION` / inventory `version` values (`PLUS_26_07_1`,
+  `PLUS_26_07_2`, `CE_2_9_1`, `CE_2_9_2`). The version is a label only; no
+  request changes. Check pkg-RESTAPI has a build for the exact version.
 
 ## [1.1.0] - 2026-09-23
 

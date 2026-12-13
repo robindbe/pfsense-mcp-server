@@ -251,6 +251,13 @@ and `fleet-inventory.example.yaml`.
 | pfSense CE 2.8.0 | [v2.7.3](https://github.com/pfrest/pfSense-pkg-RESTAPI/releases/tag/v2.7.3) (legacy) | Supported |
 | pfSense Plus 24.11 | [v2.7.3](https://github.com/pfrest/pfSense-pkg-RESTAPI/releases/tag/v2.7.3) (legacy) | Supported |
 
+> **Point releases (Plus 26.07.1/26.07.2, CE 2.9.1/2.9.2):** the server accepts
+> these versions, but pkg-RESTAPI publishes a build per exact pfSense version.
+> Before upgrading a firewall, check the
+> [pkg-RESTAPI releases](https://github.com/pfrest/pfSense-pkg-RESTAPI/releases)
+> for a build matching the target version, and confirm the API still answers
+> afterwards (`fleet_health_check` in fleet mode).
+
 Requires the [pfSense REST API v2 package](https://github.com/pfrest/pfSense-pkg-RESTAPI) by [jaredhendrickson13](https://github.com/jaredhendrickson13). Package v2.8.x+ ships builds only for CE 2.8.1 and Plus 25.11.1/26.03/26.03.1; CE 2.9.0 and Plus 26.07 need v2.10.1+; v2.7.3 is the last release with builds for CE 2.8.0 and Plus 24.11/25.11.
 
 > **Security note:** run REST API package **v2.10.0+**. It fixes a command-injection
@@ -323,7 +330,7 @@ environments that already run one.
 | `PFSENSE_API_KEY` | * | — | REST API key |
 | `PFSENSE_USERNAME` | * | — | pfSense username (for basic/jwt) |
 | `PFSENSE_PASSWORD` | * | — | pfSense password (for basic/jwt) |
-| `PFSENSE_VERSION` | | `CE_2_8_1` | Current: `CE_2_8_1`, `CE_2_9_0`, `PLUS_25_11_1`, `PLUS_26_03`, `PLUS_26_03_1`, `PLUS_26_07`. Legacy (still accepted): `CE_2_8_0`, `PLUS_24_11`, `PLUS_25_11`, `CE_26_03` |
+| `PFSENSE_VERSION` | | `CE_2_8_1` | Current: `CE_2_8_1`, `CE_2_9_0`, `CE_2_9_1`, `CE_2_9_2`, `PLUS_25_11_1`, `PLUS_26_03`, `PLUS_26_03_1`, `PLUS_26_07`, `PLUS_26_07_1`, `PLUS_26_07_2`. Legacy (still accepted): `CE_2_8_0`, `PLUS_24_11`, `PLUS_25_11`, `CE_26_03` |
 | `VERIFY_SSL` | | `true` | `false` disables certificate checking entirely — prefer `PFSENSE_CA_FILE` |
 | `PFSENSE_CA_FILE` | | — | PEM file for pfSense's private/self-signed CA, so verification stays on |
 | `API_TIMEOUT` | | `30` | Request timeout in seconds |

@@ -7,13 +7,19 @@ from typing import Any, Dict, Optional, Tuple
 
 class PfSenseVersion(str, Enum):
     # Current stable releases (pkg-RESTAPI >= 2.8.x ships builds for these;
-    # CE 2.9.0 and Plus 26.07 need pkg-RESTAPI >= 2.10.1)
+    # CE 2.9.0 and Plus 26.07 need pkg-RESTAPI >= 2.10.1; pkg-RESTAPI is
+    # built per exact pfSense version, so check its releases for a matching
+    # build before upgrading to a point release)
     CE_2_8_1 = "2.8.1"
     CE_2_9_0 = "2.9.0"
+    CE_2_9_1 = "2.9.1"
+    CE_2_9_2 = "2.9.2"
     PLUS_25_11_1 = "25.11.1"
     PLUS_26_03 = "26.03"
     PLUS_26_03_1 = "26.03.1"
     PLUS_26_07 = "26.07"
+    PLUS_26_07_1 = "26.07.1"
+    PLUS_26_07_2 = "26.07.2"
     # Older releases, still accepted; the last pkg-RESTAPI release with
     # builds for them is v2.7.3
     CE_2_8_0 = "2.8.0"

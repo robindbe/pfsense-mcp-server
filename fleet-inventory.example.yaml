@@ -14,7 +14,7 @@ defaults:
   # api_key_env: PF_KEY_{ID}                # -> PF_KEY_ACME_HQ
   verify_ssl: true
   ca_file: /etc/pfsense-mcp/fleet-ca.pem    # private CA that signed the webGUI certs
-  version: CE_2_8_1
+  version: PLUS_26_07_2
   timeout: 30
 
 firewalls:
@@ -24,7 +24,7 @@ firewalls:
     tags: [hq, plus]
     site: Amsterdam HQ
     description: Acme primary edge, HA pair VIP
-    version: PLUS_25_11_1         # per-firewall override of a default
+    version: PLUS_26_03_1         # per-firewall override of a default
 
   - id: acme-branch-01
     url: https://10.10.1.1

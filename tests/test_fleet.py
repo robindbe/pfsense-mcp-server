@@ -294,3 +294,10 @@ def test_unquoted_numeric_digest_gets_a_clear_error():
     with pytest.raises(fleet.FleetError, match="quote token_sha256"):
         fleet.parse_inventory({"firewalls": [{"id": "a", "url": "https://x"}],
                                "principals": [{"name": "p", "token_sha256": 123}]})
+
+
+@pytest.mark.parametrize("version", ["PLUS_26_07_1", "PLUS_26_07_2", "CE_2_9_1", "CE_2_9_2"])
+def test_point_release_versions_are_accepted(version):
+    fws, _ = fleet.parse_inventory({"defaults": {"version": version},
+                                    "firewalls": [{"id": "a", "url": "https://192.0.2.1"}]})
+    assert fws["a"].version == version
