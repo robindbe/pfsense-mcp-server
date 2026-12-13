@@ -229,6 +229,14 @@ You can also:
 
 See [SECURITY.md](SECURITY.md) for the vulnerability-disclosure policy and deployment-hardening guidance.
 
+## Managing Many Firewalls
+
+Set `PFSENSE_INVENTORY` to an inventory file and one server manages a whole
+fleet, with per-customer/per-team tokens that only see their own firewalls.
+Every tool gains a `firewall` argument, and `fleet_query` runs read-only tools
+across hundreds of firewalls in parallel. See [MULTI_FIREWALL.md](MULTI_FIREWALL.md)
+and `fleet-inventory.example.yaml`.
+
 ## Supported pfSense Versions
 
 | Version | REST API package | Status |
@@ -444,7 +452,7 @@ These are tracked for the next release:
 - About 11 update/delete tools for nested objects don't send the `parent_id` the REST API requires, so those calls fail ([#79](https://github.com/gensecaihq/pfsense-mcp-server/issues/79)). Affected objects are DHCP address pools and custom options, traffic-shaper queues, IPsec encryption entries and schedule time ranges.
 - `create_ipsec_phase1` and `create_ipsec_phase2` don't yet send the nested encryption settings the API requires. Fixing them needs validation against a live pfSense.
 - The REST API has no config-restore endpoint, so rolling back a change is a manual step in the webGUI. Use the revision ID that guarded tools return.
-- Each server process manages a single pfSense instance.
+- Fleet mode (`PFSENSE_INVENTORY`) does not yet offer fleet-wide writes; changes are made one firewall at a time. See [MULTI_FIREWALL.md](MULTI_FIREWALL.md).
 
 ## Contributing
 

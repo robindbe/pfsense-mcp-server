@@ -35,12 +35,17 @@ class BearerAuthMiddleware:
             If None, only localhost origins are allowed.
     """
 
-    def __init__(self, app, api_key: str, allowed_origins: set = None):
+    def __init__(self, app, api_key: str, allowed_origins: set = None,
+                 token_hash_provider=None):
         self.app = app
         # Support multiple API keys (comma-separated MCP_API_KEY for per-user tokens)
         # Format: "token1,token2,token3" or just "single_token"
-        self.api_keys = frozenset(k.strip() for k in api_key.split(",") if k.strip())
+        self.api_keys = frozenset(k.strip() for k in (api_key or "").split(",") if k.strip())
         self.allowed_origins = allowed_origins or _LOCAL_ORIGINS
+        # Fleet mode: callable returning the SHA-256 hex digests of scoped
+        # principal tokens. Called per request so an inventory reload takes
+        # effect without a restart.
+        self.token_hash_provider = token_hash_provider
 
     def _is_origin_allowed(self, origin: str) -> bool:
         """Check if the Origin is in the allowed set.
@@ -109,6 +114,13 @@ class BearerAuthMiddleware:
                 if hmac.compare_digest(presented_token, valid_key.encode("utf-8")):
                     token_valid = True
                     break
+            if not token_valid and self.token_hash_provider is not None:
+                import hashlib
+                digest = hashlib.sha256(presented_token).hexdigest()
+                for known in self.token_hash_provider():
+                    if hmac.compare_digest(digest, known):
+                        token_valid = True
+                        break
         if not token_valid:
             if scope["type"] == "websocket":
                 await send({"type": "websocket.close", "code": 4401})

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Multi-firewall (fleet) mode** — set `PFSENSE_INVENTORY` to a YAML/JSON
+  inventory to manage many firewalls from one server. Every tool gains a
+  `firewall` argument; scoped bearer tokens (`principals`) restrict callers to
+  tenants, tags or id globs, optionally read-only. New tools: `list_firewalls`,
+  `fleet_health_check`, `fleet_query` (read-only fan-out), `reload_fleet_inventory`.
+  API clients are created lazily and capped (`MCP_MAX_OPEN_CLIENTS`). Rate
+  limits apply per firewall plus a fleet-wide write cap; audit entries record
+  firewall and principal. See `MULTI_FIREWALL.md`. Without `PFSENSE_INVENTORY`
+  behaviour is unchanged.
+
 ## [1.1.0] - 2026-09-23
 
 Wire-format correctness ("wire truth"), safety hardening, and client
