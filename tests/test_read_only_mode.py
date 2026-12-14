@@ -108,7 +108,9 @@ def test_filter_is_noop_and_full_set_registered_without_read_only():
     assert result.returncode == 0, result.stderr
     removed, total = (int(x) for x in result.stdout.strip().splitlines()[-1].split())
     assert removed == 0
-    assert total == 332
+    # 332 per-firewall tools + 4 fleet tools (removed again at startup by
+    # apply_fleet_mode() when no PFSENSE_INVENTORY is configured).
+    assert total == 336
 
 
 # ---------------------------------------------------------------------------

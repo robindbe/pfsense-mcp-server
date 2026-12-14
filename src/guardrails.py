@@ -88,6 +88,12 @@ _RISK_CLASSIFICATION = {
     "system_status": RiskLevel.READ,
     "refresh_": RiskLevel.READ,
     "run_ping": RiskLevel.READ,
+    # Fleet tools (src/tools/fleet.py). fleet_query only ever runs READ tools.
+    "list_firewalls": RiskLevel.READ,
+    "fleet_health_check": RiskLevel.READ,
+    "fleet_query": RiskLevel.READ,
+    # Reloading the inventory changes which firewalls/tokens exist: not a read.
+    "reload_fleet_inventory": RiskLevel.LOW,
 }
 
 
@@ -302,6 +308,16 @@ def _redact_sensitive(params: Dict) -> Dict:
 _AUDIT_LOG_PATH = os.getenv("MCP_AUDIT_LOG", "")
 
 
+def _fleet_context():
+    """(firewall id, principal name) for the current call, or (None, None)."""
+    try:
+        from . import fleet
+    except Exception:  # pragma: no cover
+        return None, None
+    principal = fleet.current_principal.get()
+    return fleet.current_firewall.get(), (principal.name if principal else None)
+
+
 def audit_log(
     tool_name: str,
     risk_level: RiskLevel,
@@ -313,9 +329,12 @@ def audit_log(
 
     Format: JSON lines (one JSON object per line) for easy parsing.
     """
+    firewall, principal = _fleet_context()
     entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "tool": tool_name,
+        "firewall": firewall,
+        "principal": principal,
         "risk_level": risk_level.value,
         "parameters": _redact_sensitive(parameters),
         "result": result,
@@ -323,8 +342,9 @@ def audit_log(
     }
 
     # Always log to Python logger
-    logger.info("AUDIT: %s [%s] confirmed=%s result=%s",
-                tool_name, risk_level.value, user_confirmed, result)
+    logger.info("AUDIT: %s [%s] firewall=%s principal=%s confirmed=%s result=%s",
+                tool_name, risk_level.value, firewall or "-", principal or "-",
+                user_confirmed, result)
 
     # Optionally write to dedicated audit file
     if _AUDIT_LOG_PATH:
@@ -391,8 +411,19 @@ _critical_limiter = RateLimiter(
 )
 
 
+# Fleet mode: the limiters above apply per firewall, so one runaway loop
+# can't spend another firewall's budget. This one caps all mutating calls
+# across the whole fleet, so a loop can't walk 300 firewalls at full per-box
+# speed either.
+_fleet_write_limiter = RateLimiter(
+    max_ops=int(os.getenv("MCP_FLEET_RATE_LIMIT_WRITES", "120")),
+    window_seconds=60,
+)
+
+
 def reset_rate_limiters():
     """Reset all rate limiters (for testing)."""
+    _fleet_write_limiter._timestamps.clear()
     _delete_limiter._timestamps.clear()
     _create_limiter._timestamps.clear()
     _update_limiter._timestamps.clear()
@@ -405,14 +436,22 @@ def check_rate_limit(tool_name: str) -> Optional[str]:
     Returns None if OK, or an error message if rate-limited.
     """
     risk = classify_risk(tool_name)
+    if risk == RiskLevel.READ:
+        return None
+    firewall, _ = _fleet_context()
+    suffix = f":{firewall}" if firewall else ""
+    if firewall:
+        err = _fleet_write_limiter.check("fleet-write")
+        if err:
+            return err.replace("fleet-write operations", "mutating operations across the fleet")
     if risk == RiskLevel.CRITICAL:
-        return _critical_limiter.check("critical")
+        return _critical_limiter.check("critical" + suffix)
     if risk == RiskLevel.HIGH:
-        return _delete_limiter.check("delete")
+        return _delete_limiter.check("delete" + suffix)
     if risk == RiskLevel.MEDIUM:
-        return _create_limiter.check("create")
+        return _create_limiter.check("create" + suffix)
     if risk == RiskLevel.LOW:
-        return _update_limiter.check("update")
+        return _update_limiter.check("update" + suffix)
     return None
 
 
@@ -457,6 +496,7 @@ class RollbackEntry:
     object_id: Any
     previous_state: Optional[Dict]
     timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    firewall: Optional[str] = field(default_factory=lambda: _fleet_context()[0])
 
 
 # In-memory rollback buffer (last N operations)
@@ -486,10 +526,12 @@ def record_rollback(
 
 def get_rollback_history(limit: int = 10) -> List[Dict]:
     """Get recent rollback entries for review."""
-    entries = _rollback_buffer[-limit:]
+    firewall, _ = _fleet_context()
+    entries = [e for e in _rollback_buffer if firewall is None or e.firewall == firewall][-limit:]
     return [
         {
             "tool": e.tool_name,
+            "firewall": e.firewall,
             "object_type": e.object_type,
             "object_id": e.object_id,
             "has_previous_state": e.previous_state is not None,

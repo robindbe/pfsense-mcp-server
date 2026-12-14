@@ -13,6 +13,8 @@ mcp>=1.24.0,<2.0.0
 
 # Environment variable loading
 python-dotenv>=1.0.0,<2.0.0
+# Fleet inventory files (PFSENSE_INVENTORY)
+pyyaml>=6.0,<7.0
 
 # Async HTTP client (also a transitive dep of fastmcp, pinned for clarity)
 httpx>=0.27,<1.0

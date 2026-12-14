@@ -33,6 +33,8 @@ dependencies = [
     # mcp 2.0.0 restructured the package; stay on 1.x until fastmcp 4.
     "mcp>=1.24.0,<2.0.0",
     "python-dotenv>=1.0.0",
+    # Fleet inventory files (PFSENSE_INVENTORY) are YAML.
+    "pyyaml>=6.0,<7.0",
     # Pin aligned with requirements.txt.
     "httpx>=0.27,<1.0",
 ]

@@ -52,6 +52,7 @@ from .tools import (  # noqa: F401, E402
     vpn_openvpn,
     vpn_wireguard,
 )
+from .tools import fleet as _fleet_tools  # noqa: F401, E402  (fleet tools)
 
 
 def apply_read_only_filter() -> int:
@@ -85,6 +86,39 @@ def apply_read_only_filter() -> int:
         removed, len(names) - removed,
     )
     return removed
+
+
+_FLEET_MODE = False
+
+
+def apply_fleet_mode() -> bool:
+    """Enable multi-firewall routing when PFSENSE_INVENTORY is set.
+
+    Fleet mode: load (and validate) the inventory now so a broken file fails
+    at startup, and install the routing middleware. Single-firewall mode:
+    remove the fleet tools, which would have nothing to act on.
+    """
+    global _FLEET_MODE
+    from . import fleet
+    from .fleet_middleware import FLEET_TOOLS, FleetMiddleware
+
+    if not fleet.fleet_enabled():
+        provider = mcp.local_provider
+        for name in [t.name for t in asyncio.run(provider.list_tools())]:
+            if name in FLEET_TOOLS:
+                provider.remove_tool(name)
+        return False
+
+    reg = fleet.get_registry()  # raises FleetError on a bad inventory
+    mcp.add_middleware(FleetMiddleware())
+    _FLEET_MODE = True
+    tenants = {f.tenant for f in reg.firewalls.values() if f.tenant}
+    logger.info(
+        "FLEET MODE: %d firewalls across %d tenants, %d scoped tokens; "
+        "at most %d API clients open at once.",
+        len(reg.firewalls), len(tenants), len(reg.principals), reg.max_open_clients,
+    )
+    return True
 
 
 _MIN_API_KEY_LEN = 16
@@ -173,8 +207,14 @@ def main():
     args = parser.parse_args()
 
     logger.info(f"Starting Enhanced pfSense MCP Server v{VERSION}")
-    logger.info(f"Connecting to pfSense at: {os.getenv('PFSENSE_URL')}")
-    logger.info(f"Auth Method: {os.getenv('AUTH_METHOD', 'api_key')}")
+    try:
+        fleet_mode = apply_fleet_mode()
+    except Exception as e:
+        logger.error("Cannot load fleet inventory %s: %s", os.getenv("PFSENSE_INVENTORY"), e)
+        sys.exit(1)
+    if not fleet_mode:
+        logger.info(f"Connecting to pfSense at: {os.getenv('PFSENSE_URL')}")
+        logger.info(f"Auth Method: {os.getenv('AUTH_METHOD', 'api_key')}")
     logger.info(f"Transport: {args.transport}")
 
     # Security warnings per MCP spec best practices
@@ -244,7 +284,8 @@ def main():
             await client.close()
             reset_api_client()
 
-    connected = asyncio.run(test_conn())
+    # Fleet mode: no startup probe of every firewall (use fleet_health_check).
+    connected = True if fleet_mode else asyncio.run(test_conn())
     if not connected:
         # A transient blip at launch (slow TLS handshake, momentary network
         # hiccup) shouldn't kill the server before it ever opens its stdio
@@ -269,10 +310,24 @@ def main():
         # Require a real bearer token for HTTP transport — fail closed on unset,
         # placeholder, or weak keys.
         api_key = os.getenv("MCP_API_KEY")
-        key_error = mcp_api_key_error(api_key)
+        token_hash_provider = None
+        if fleet_mode:
+            from . import fleet
+            reg = fleet.get_registry()
+            token_hash_provider = lambda: reg.token_hashes  # noqa: E731
+        # In fleet mode with scoped tokens, MCP_API_KEY (full-access tokens)
+        # is optional; if it is set it must still be a real secret.
+        key_error = None
+        if api_key or not (fleet_mode and reg.principals):
+            key_error = mcp_api_key_error(api_key)
         if key_error:
             logger.error(key_error)
             sys.exit(1)
+        if fleet_mode and api_key and reg.principals:
+            logger.warning(
+                "MCP_API_KEY tokens have full access to every firewall; "
+                "scoped tokens are defined in the inventory's principals."
+            )
         # Parse allowed origins from env (comma-separated) or use defaults
         allowed_origins_str = os.getenv("MCP_ALLOWED_ORIGINS", "")
         allowed_origins = None
@@ -280,7 +335,8 @@ def main():
             allowed_origins = {o.strip().rstrip("/").lower() for o in allowed_origins_str.split(",")}
             logger.info("Allowed origins: %s", allowed_origins)
 
-        app = BearerAuthMiddleware(app, api_key, allowed_origins=allowed_origins)
+        app = BearerAuthMiddleware(app, api_key, allowed_origins=allowed_origins,
+                                   token_hash_provider=token_hash_provider)
         logger.info("Bearer token auth and Origin validation enabled")
 
         logger.info(f"Starting MCP server on http://{args.host}:{args.port}/mcp")

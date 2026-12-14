@@ -10,6 +10,13 @@
 | pfSense Plus 26.03.1 | v2.10.2 (latest) | `pkg-static -C /dev/null add https://github.com/pfrest/pfSense-pkg-RESTAPI/releases/latest/download/pfSense-26.03.1-pkg-RESTAPI.pkg` |
 | pfSense Plus 26.03 | v2.10.2 (latest) | `pkg-static -C /dev/null add https://github.com/pfrest/pfSense-pkg-RESTAPI/releases/latest/download/pfSense-26.03-pkg-RESTAPI.pkg` |
 | pfSense Plus 25.11.1 | v2.10.2 (latest) | `pkg-static -C /dev/null add https://github.com/pfrest/pfSense-pkg-RESTAPI/releases/latest/download/pfSense-25.11.1-pkg-RESTAPI.pkg` |
+
+> **Point releases (Plus 26.07.1/26.07.2, CE 2.9.1/2.9.2):** the server accepts
+> these versions, but pkg-RESTAPI publishes a build per exact pfSense version.
+> Before upgrading a firewall, check the
+> [pkg-RESTAPI releases](https://github.com/pfrest/pfSense-pkg-RESTAPI/releases)
+> for a build matching the target version, and confirm the API still answers
+> afterwards (`fleet_health_check` in fleet mode).
 | pfSense Plus 25.11 | v2.7.3 (legacy) | `pkg-static -C /dev/null add https://github.com/pfrest/pfSense-pkg-RESTAPI/releases/download/v2.7.3/pfSense-25.11-pkg-RESTAPI.pkg` |
 | pfSense CE 2.8.0 | v2.7.3 (legacy) | `pkg-static add https://github.com/pfrest/pfSense-pkg-RESTAPI/releases/download/v2.7.3/pfSense-2.8.0-pkg-RESTAPI.pkg` |
 | pfSense Plus 24.11 | v2.7.3 (legacy) | `pkg-static -C /dev/null add https://github.com/pfrest/pfSense-pkg-RESTAPI/releases/download/v2.7.3/pfSense-24.11-pkg-RESTAPI.pkg` |
@@ -84,7 +91,7 @@ Edit `.env` with your pfSense details. Example using Basic Auth (simplest):
 PFSENSE_URL=https://your-pfsense.local
 PFSENSE_USERNAME=admin
 PFSENSE_PASSWORD=your-password
-# Current: CE_2_8_1, CE_2_9_0, PLUS_25_11_1, PLUS_26_03, PLUS_26_03_1, PLUS_26_07
+# Current: CE_2_8_1, CE_2_9_0, CE_2_9_1, CE_2_9_2, PLUS_25_11_1, PLUS_26_03, PLUS_26_03_1, PLUS_26_07, PLUS_26_07_1, PLUS_26_07_2
 # Legacy (still accepted): CE_2_8_0, PLUS_24_11, PLUS_25_11, CE_26_03
 PFSENSE_VERSION=CE_2_8_1
 AUTH_METHOD=basic

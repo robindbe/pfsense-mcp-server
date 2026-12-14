@@ -39,7 +39,12 @@ mcp = FastMCP(
         "Use verify_descr on update/delete to guard against stale IDs, or "
         "use find_object_by_field for stable lookups. "
         "Always call search/list tools before update/delete to get current IDs. "
-        "Log retrieval is capped at 50 lines. Page size is capped at 200."
+        "Log retrieval is capped at 50 lines. Page size is capped at 200. "
+        "If tools take a 'firewall' argument, this server manages several "
+        "firewalls: call list_firewalls first, always pass the firewall id "
+        "explicitly, and never assume an object id from one firewall is valid "
+        "on another. Use fleet_query to run a read-only tool across many "
+        "firewalls at once instead of calling it once per firewall."
     ),
 )
 
@@ -75,7 +80,23 @@ def reset_api_client():
 
 
 def get_api_client() -> EnhancedPfSenseAPIClient:
-    """Get or create enhanced API client"""
+    """Get the API client for the firewall this tool call targets.
+
+    Fleet mode (``PFSENSE_INVENTORY`` set): the target comes from the
+    per-call context set by ``FleetMiddleware`` (the ``firewall`` argument),
+    already authorized for the calling principal. Single-firewall mode: the
+    original lazily-built global client.
+    """
+    from . import fleet
+
+    if fleet.fleet_enabled():
+        fw_id = fleet.current_firewall.get()
+        if fw_id is None:
+            # Direct (non-MCP) callers, or a call that named no firewall on a
+            # server where the principal can see exactly one.
+            fw_id = fleet.resolve_target(None)
+        return fleet.get_registry().client(fw_id)
+
     global api_client
     if api_client is None:
         # Determine version. __members__ includes aliases (e.g. the

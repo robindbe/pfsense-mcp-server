@@ -1,0 +1,63 @@
+# Fleet inventory for multi-firewall mode.
+# Point PFSENSE_INVENTORY at this file (YAML or .json). When it is set,
+# PFSENSE_URL / PFSENSE_API_KEY etc. are ignored.
+#
+# Credentials are referenced, not stored here: *_env names an environment
+# variable, *_file a file (e.g. a Docker/Kubernetes secret). Inline api_key /
+# password also work but are discouraged. Strings may use ${ENV_VAR}, and
+# {id} / {ID} are replaced by the firewall id (ID = upper-case, non-alnum -> _),
+# so one line in `defaults` covers credentials for every firewall.
+
+defaults:
+  auth_method: api_key            # api_key | basic | jwt
+  api_key_file: /run/secrets/pfsense/{id}   # -> /run/secrets/pfsense/acme-hq
+  # api_key_env: PF_KEY_{ID}                # -> PF_KEY_ACME_HQ
+  verify_ssl: true
+  ca_file: /etc/pfsense-mcp/fleet-ca.pem    # private CA that signed the webGUI certs
+  version: PLUS_26_07_2
+  timeout: 30
+
+firewalls:
+  - id: acme-hq                   # letters, digits, . _ - (max 63)
+    url: https://10.10.0.1
+    tenant: acme                  # customer / business unit
+    tags: [hq, plus]
+    site: Amsterdam HQ
+    description: Acme primary edge, HA pair VIP
+    version: PLUS_26_03_1         # per-firewall override of a default
+
+  - id: acme-branch-01
+    url: https://10.10.1.1
+    tenant: acme
+    tags: [branch]
+
+  - id: globex-dc
+    url: https://fw.globex.example:8443
+    tenant: globex
+    tags: [dc]
+    auth_method: basic
+    username: mcp-api
+    password_env: GLOBEX_DC_PASSWORD
+
+# Bearer tokens for the HTTP transport, each limited to a slice of the fleet.
+# Store only the SHA-256 of a token:
+#   python scripts/generate_token.py --name acme-helpdesk
+# (or token_env: NAME to read the token itself from an environment variable).
+# A principal reaches a firewall if ANY of firewalls (ids/globs), tenants or
+# tags matches. Unknown and out-of-scope firewalls get the same error, so a
+# token cannot discover other tenants' firewall ids.
+# MCP_API_KEY tokens, if still set, keep full access to everything.
+principals:
+  - name: noc
+    token_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    firewalls: ["*"]
+    admin: true                   # may call reload_fleet_inventory
+
+  - name: acme-helpdesk
+    token_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    tenants: [acme]
+    read_only: true               # sees only READ tools
+
+  - name: branch-automation
+    token_env: BRANCH_AUTOMATION_TOKEN
+    tags: [branch]

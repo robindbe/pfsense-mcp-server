@@ -140,6 +140,7 @@ stateless protocol once fastmcp 4 leaves beta is a dependency-pin change.
 
 ## Known limitations
 
-Single global API client (no multi-instance yet); errors are string-typed rather
+Multi-firewall routing is opt-in (`PFSENSE_INVENTORY`, see
+`MULTI_FIREWALL.md`: `src/fleet.py` + `src/fleet_middleware.py`); errors are string-typed rather
 than a typed hierarchy; the package is still named `src` (PyPI rename pending).
 These and other items are tracked in `RELEASE_AUDIT.md`.
